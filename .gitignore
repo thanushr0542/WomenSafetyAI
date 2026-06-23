@@ -1,0 +1,21 @@
+# Dependency directories
+node_modules/
+
+# Production builds
+dist/
+dist-ssr/
+
+# Environment variables (Crucial for API keys security)
+.env
+.env.local
+.env.production
+.env.development
+
+# Editor/OS directories
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Vercel configuration
+.vercel
