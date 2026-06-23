@@ -101,6 +101,27 @@ const mockDb = {
   chat_sessions: []
 };
 
+// Helper to normalize phone numbers to E.164 format for Twilio
+const normalizePhoneNumber = (phone) => {
+  if (!phone) return '';
+  // Remove all non-digit characters except '+'
+  let cleaned = phone.replace(/[^\d+]/g, '');
+  // If it starts with '+', it's already in international format
+  if (cleaned.startsWith('+')) {
+    return cleaned;
+  }
+  // If it's a 10-digit number, assume India (+91)
+  if (cleaned.length === 10) {
+    return `+91${cleaned}`;
+  }
+  // If it has 12 digits and starts with 91, prepend '+'
+  if (cleaned.length === 12 && cleaned.startsWith('91')) {
+    return `+${cleaned}`;
+  }
+  // Otherwise, ensure it starts with '+'
+  return cleaned.startsWith('+') ? cleaned : `+${cleaned}`;
+};
+
 // Helper middleware for auth checks in mock/real mode
 const checkRole = async (userId, allowedRoles) => {
   if (!userId) return false;
@@ -195,12 +216,13 @@ app.post('/api/sos/trigger', async (req, res) => {
     const smsBody = `🚨 EMERGENCY: ${userName} has triggered an SOS alert. Live location: https://maps.google.com/?q=${latitude},${longitude} — Women Safety AI`;
 
     const smsPromises = contacts.map(contact => {
-      console.log(`Sending SMS to ${contact.name} (${contact.phone})`);
+      const recipientPhone = normalizePhoneNumber(contact.phone);
+      console.log(`Sending SMS to ${contact.name} (${recipientPhone})`);
       if (twilioClient) {
         return twilioClient.messages.create({
           body: smsBody,
           from: process.env.TWILIO_PHONE_NUMBER,
-          to: contact.phone
+          to: recipientPhone
         }).then(msg => {
           console.log(`✅ SMS successfully sent to ${contact.name}! SID: ${msg.sid}`);
           return { recipient: contact.name, status: 'sent', sid: msg.sid };
@@ -671,6 +693,10 @@ app.get('/', (req, res) => {
 });
 
 // Launch server
-app.listen(PORT, () => {
-  console.log(`🚀 Women Safety AI Server running on port ${PORT}`);
-});
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(PORT, () => {
+    console.log(`🚀 Women Safety AI Server running on port ${PORT}`);
+  });
+}
+
+export default app;
